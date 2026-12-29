@@ -1,7 +1,7 @@
 {
-  "name": "배경 교체 카메라",
-  "short_name": "배경카메라",
-  "description": "사람만 남기고 원하는 배경으로 바꿔서 촬영하는 카메라",
+  "name": "어와나 시상",
+  "short_name": "어와나 시상 별 배경 화면 변경",
+  "description": "시상자를 남기고 시상별 배경 화면 변경",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
