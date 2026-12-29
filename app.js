@@ -77,6 +77,19 @@ function mulberry32(seed) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
+// ------------------------------------------------------------ 기본 제공 배경
+function lin(c, w, h, stops, vertical = true) {
+  const g = vertical ? c.createLinearGradient(0, 0, 0, h) : c.createLinearGradient(0, 0, w, h);
+  stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s));
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+}
+
+function lin2(c, x, y, w, h, stops) {
+  const g = c.createLinearGradient(0, y, 0, y + h);
+  stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s));
+  c.fillStyle = g; c.fillRect(x, y, w, h);
+}
+
 // ------------------------------------------------------------ 배경 목록
 const userBgs = new Map();     // id -> { id, name, blob, url, img }
 let bgCache = null, bgCacheKey = "";
