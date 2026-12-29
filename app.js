@@ -84,6 +84,43 @@ function lin(c, w, h, stops, vertical = true) {
   c.fillStyle = g; c.fillRect(0, 0, w, h);
 }
 
+const PRESETS = [
+  { id: "preset:sunset", name: "노을", draw(c, w, h) {
+    lin(c, w, h, ["#2b1055", "#d53369", "#ff8c42", "#ffd194"]);
+    const r = Math.min(w, h) * 0.18, g = c.createRadialGradient(w / 2, h * 0.72, 0, w / 2, h * 0.72, r * 2.2);
+    g.addColorStop(0, "rgba(255,240,200,1)"); g.addColorStop(0.45, "rgba(255,200,120,.6)"); g.addColorStop(1, "rgba(255,200,120,0)");
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    lin2(c, 0, h * 0.8, w, h * 0.2, ["rgba(30,10,50,.0)", "rgba(30,10,50,.85)"]);
+  } },
+  { id: "preset:ocean", name: "바다", draw(c, w, h) {
+    lin(c, w, h * 0.55, ["#56ccf2", "#bde9fb"]);
+    lin2(c, 0, h * 0.55, w, h * 0.45, ["#1c92d2", "#0b4f8a"]);
+    const rnd = mulberry32(7); c.strokeStyle = "rgba(255,255,255,.25)"; c.lineWidth = Math.max(1, h / 400);
+    for (let i = 0; i < 40; i++) { const y = h * (0.57 + rnd() * 0.42), x = rnd() * w, l = w * (0.03 + rnd() * 0.08);
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + l, y); c.stroke(); }
+  } },
+  { id: "preset:studio", name: "스튜디오", draw(c, w, h) {
+    const g = c.createRadialGradient(w / 2, h * 0.4, 0, w / 2, h * 0.4, Math.max(w, h) * 0.75);
+    g.addColorStop(0, "#9a9ea6"); g.addColorStop(1, "#2a2c31"); c.fillStyle = g; c.fillRect(0, 0, w, h);
+  } },
+  { id: "preset:night", name: "밤하늘", draw(c, w, h) {
+    lin(c, w, h, ["#020111", "#191970", "#3a2c6b"]);
+    const rnd = mulberry32(42), n = Math.round((w * h) / 2500);
+    for (let i = 0; i < n; i++) { c.globalAlpha = 0.3 + rnd() * 0.7; c.fillStyle = "#fff";
+      c.beginPath(); c.arc(rnd() * w, rnd() * h * 0.85, rnd() * Math.max(1, w / 700) + 0.4, 0, 7); c.fill(); }
+    c.globalAlpha = 1;
+  } },
+  { id: "preset:bokeh", name: "보케", draw(c, w, h) {
+    lin(c, w, h, ["#141e30", "#243b55"], false);
+    const rnd = mulberry32(3), cols = ["255,214,10", "255,140,66", "120,200,255", "255,255,255"];
+    for (let i = 0; i < 38; i++) { const r = Math.min(w, h) * (0.03 + rnd() * 0.09), x = rnd() * w, y = rnd() * h;
+      const g = c.createRadialGradient(x, y, 0, x, y, r), col = cols[i % cols.length];
+      g.addColorStop(0, `rgba(${col},.55)`); g.addColorStop(0.8, `rgba(${col},.25)`); g.addColorStop(1, `rgba(${col},0)`);
+      c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+  } },
+  { id: "preset:pastel", name: "파스텔", draw(c, w, h) { lin(c, w, h, ["#fbc2eb", "#a6c1ee", "#c2e9fb"], false); } },
+];
+
 function lin2(c, x, y, w, h, stops) {
   const g = c.createLinearGradient(0, y, 0, y + h);
   stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s));
