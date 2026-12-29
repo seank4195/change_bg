@@ -7,8 +7,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="어와나 시상">
-<title>어와나 시상</title>
+<meta name="apple-mobile-web-app-title" content="배경카메라">
+<title>배경 교체 카메라</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
@@ -46,9 +46,9 @@
   <!-- 시작 화면 -->
   <section id="startScreen" class="overlay">
     <img src="icons/icon-192.png" alt="" width="96" height="96">
-    <h1>어와나 시상</h1>
-    <p>어와나 시상 항목 별 배경 화면 변경</p>
-    <button id="btnStart" class="primary">촬영</button>
+    <h1>배경 교체 카메라</h1>
+    <p>사람만 남기고 원하는 배경으로 바꿔서 촬영해요.</p>
+    <button id="btnStart" class="primary">카메라 시작</button>
     <p id="startMsg" class="msg"></p>
   </section>
 
@@ -57,7 +57,7 @@
     <img id="previewImg" alt="촬영한 사진">
     <p id="previewInfo" class="msg"></p>
     <div class="actions">
-      <button id="pvShare" class="primary">사진 앱에 저장</button>
+      <button id="pvShare" class="primary">사진 앱에 저장 · 공유</button>
       <button id="pvDownload">다운로드</button>
       <button id="pvDelete" class="danger">삭제</button>
       <button id="pvClose">닫기</button>
@@ -94,7 +94,7 @@
       <legend>저장 방식</legend>
       <label><input type="radio" name="saveMode" value="gallery"> 앱 갤러리에 보관 (원할 때 사진 앱으로 내보내기)</label>
       <label><input type="radio" name="saveMode" value="download"> 촬영할 때마다 기기에 바로 다운로드</label>
-      <small>저장 폴더를 직접 고르려면 미리보기의 <b>사진 앱에 저장를 누르세요.
+      <small>저장 폴더를 직접 고르려면 미리보기의 <b>사진 앱에 저장 · 공유</b>를 누르세요.
         iPhone은 "이미지 저장"이나 "파일에 저장", Android는 "Drive"나 "파일" 앱에서 원하는 폴더를 고를 수 있어요.</small>
     </fieldset>
     <button id="setClearGallery" class="danger wide">앱 갤러리 비우기</button>

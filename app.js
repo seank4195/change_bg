@@ -83,7 +83,6 @@ function lin(c, w, h, stops, vertical = true) {
   stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s));
   c.fillStyle = g; c.fillRect(0, 0, w, h);
 }
-
 const PRESETS = [
   { id: "preset:sunset", name: "노을", draw(c, w, h) {
     lin(c, w, h, ["#2b1055", "#d53369", "#ff8c42", "#ffd194"]);
@@ -120,7 +119,6 @@ const PRESETS = [
   } },
   { id: "preset:pastel", name: "파스텔", draw(c, w, h) { lin(c, w, h, ["#fbc2eb", "#a6c1ee", "#c2e9fb"], false); } },
 ];
-
 function lin2(c, x, y, w, h, stops) {
   const g = c.createLinearGradient(0, y, 0, y + h);
   stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s));
