@@ -13,12 +13,13 @@ const $ = (id) => document.getElementById(id);
 const video = $("video"), out = $("out"), octx = out.getContext("2d");
 
 // ------------------------------------------------------------ 설정
-const DEFAULTS = { threshold: 0.5, mirror: true, preview: true, hq: false, color: "#00b140",
-  saveMode: "gallery", bg: "preset:sunset", invert: false, timer: 0, facing: "user" };
+const DEFAULTS = { threshold: 0.5, mirror: true, preview: true, hq: false,
+  saveMode: "gallery", bg: "mode:off", invert: false, timer: 0, facing: "user" };
 const S = (() => {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem("bgcam.settings") || "{}") }; }
   catch { return { ...DEFAULTS }; }
 })();
+delete S.color;
 const saveSettings = () => localStorage.setItem("bgcam.settings", JSON.stringify(S));
 
 // ------------------------------------------------------------ IndexedDB
@@ -72,71 +73,13 @@ function downloadBlob(blob, name) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
-function mulberry32(seed) {
-  return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
-
-// ------------------------------------------------------------ 기본 제공 배경
-function lin(c, w, h, stops, vertical = true) {
-  const g = vertical ? c.createLinearGradient(0, 0, 0, h) : c.createLinearGradient(0, 0, w, h);
-  stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s));
-  c.fillStyle = g; c.fillRect(0, 0, w, h);
-}
-const PRESETS = [
-  { id: "preset:sunset", name: "노을", draw(c, w, h) {
-    lin(c, w, h, ["#2b1055", "#d53369", "#ff8c42", "#ffd194"]);
-    const r = Math.min(w, h) * 0.18, g = c.createRadialGradient(w / 2, h * 0.72, 0, w / 2, h * 0.72, r * 2.2);
-    g.addColorStop(0, "rgba(255,240,200,1)"); g.addColorStop(0.45, "rgba(255,200,120,.6)"); g.addColorStop(1, "rgba(255,200,120,0)");
-    c.fillStyle = g; c.fillRect(0, 0, w, h);
-    lin2(c, 0, h * 0.8, w, h * 0.2, ["rgba(30,10,50,.0)", "rgba(30,10,50,.85)"]);
-  } },
-  { id: "preset:ocean", name: "바다", draw(c, w, h) {
-    lin(c, w, h * 0.55, ["#56ccf2", "#bde9fb"]);
-    lin2(c, 0, h * 0.55, w, h * 0.45, ["#1c92d2", "#0b4f8a"]);
-    const rnd = mulberry32(7); c.strokeStyle = "rgba(255,255,255,.25)"; c.lineWidth = Math.max(1, h / 400);
-    for (let i = 0; i < 40; i++) { const y = h * (0.57 + rnd() * 0.42), x = rnd() * w, l = w * (0.03 + rnd() * 0.08);
-      c.beginPath(); c.moveTo(x, y); c.lineTo(x + l, y); c.stroke(); }
-  } },
-  { id: "preset:studio", name: "스튜디오", draw(c, w, h) {
-    const g = c.createRadialGradient(w / 2, h * 0.4, 0, w / 2, h * 0.4, Math.max(w, h) * 0.75);
-    g.addColorStop(0, "#9a9ea6"); g.addColorStop(1, "#2a2c31"); c.fillStyle = g; c.fillRect(0, 0, w, h);
-  } },
-  { id: "preset:night", name: "밤하늘", draw(c, w, h) {
-    lin(c, w, h, ["#020111", "#191970", "#3a2c6b"]);
-    const rnd = mulberry32(42), n = Math.round((w * h) / 2500);
-    for (let i = 0; i < n; i++) { c.globalAlpha = 0.3 + rnd() * 0.7; c.fillStyle = "#fff";
-      c.beginPath(); c.arc(rnd() * w, rnd() * h * 0.85, rnd() * Math.max(1, w / 700) + 0.4, 0, 7); c.fill(); }
-    c.globalAlpha = 1;
-  } },
-  { id: "preset:bokeh", name: "보케", draw(c, w, h) {
-    lin(c, w, h, ["#141e30", "#243b55"], false);
-    const rnd = mulberry32(3), cols = ["255,214,10", "255,140,66", "120,200,255", "255,255,255"];
-    for (let i = 0; i < 38; i++) { const r = Math.min(w, h) * (0.03 + rnd() * 0.09), x = rnd() * w, y = rnd() * h;
-      const g = c.createRadialGradient(x, y, 0, x, y, r), col = cols[i % cols.length];
-      g.addColorStop(0, `rgba(${col},.55)`); g.addColorStop(0.8, `rgba(${col},.25)`); g.addColorStop(1, `rgba(${col},0)`);
-      c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
-  } },
-  { id: "preset:pastel", name: "파스텔", draw(c, w, h) { lin(c, w, h, ["#fbc2eb", "#a6c1ee", "#c2e9fb"], false); } },
-];
-function lin2(c, x, y, w, h, stops) {
-  const g = c.createLinearGradient(0, y, 0, y + h);
-  stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s));
-  c.fillStyle = g; c.fillRect(x, y, w, h);
-}
-
 // ------------------------------------------------------------ 배경 목록
 const userBgs = new Map();     // id -> { id, name, blob, url, img }
 let bgCache = null, bgCacheKey = "";
 
-function modeOf(id) {
-  if (id === "mode:off") return "off";
-  if (id === "mode:blur") return "blur";
-  if (id === "mode:color") return "color";
-  return "image";
-}
+const modeOf = (id) => (id === "mode:off" ? "off" : "image");   // 원본 | 내 사진 배경
 async function selectBg(id) {
-  if (!id.startsWith("mode:") && !PRESETS.some((p) => p.id === id) && !userBgs.has(id)) id = DEFAULTS.bg;
+  if (id !== "mode:off" && !userBgs.has(id)) id = "mode:off";   // 예전 설정(흐림·단색·기본 배경)은 원본으로
   S.bg = id; saveSettings(); bgCacheKey = "";
   const u = userBgs.get(id);
   if (u && !u.img) { try { u.img = await loadImage(u.blob); } catch (e) { toast(e.message); } bgCacheKey = ""; }
@@ -145,24 +88,16 @@ async function selectBg(id) {
 function getBgCanvas(W, H) {
   const key = `${S.bg}|${W}x${H}`;
   if (key === bgCacheKey && bgCache) return bgCache;
-  const preset = PRESETS.find((p) => p.id === S.bg), u = userBgs.get(S.bg);
-  if (!preset && !(u && u.img)) return null;
+  const u = userBgs.get(S.bg);
+  if (!u || !u.img) return null;
   const c = bgCache && bgCache.width === W && bgCache.height === H ? bgCache : document.createElement("canvas");
   c.width = W; c.height = H;
   const x = c.getContext("2d"); x.clearRect(0, 0, W, H);
-  if (preset) preset.draw(x, W, H);
-  else {                                   // 비율 유지 + 화면 꽉 채우기(가운데 크롭)
-    const iw = u.img.naturalWidth, ih = u.img.naturalHeight, s = Math.max(W / iw, H / ih);
-    x.imageSmoothingQuality = "high";
-    x.drawImage(u.img, (W - iw * s) / 2, (H - ih * s) / 2, iw * s, ih * s);
-  }
+  // 비율 유지 + 화면 꽉 채우기(가운데 크롭)
+  const iw = u.img.naturalWidth, ih = u.img.naturalHeight, s = Math.max(W / iw, H / ih);
+  x.imageSmoothingQuality = "high";
+  x.drawImage(u.img, (W - iw * s) / 2, (H - ih * s) / 2, iw * s, ih * s);
   bgCache = c; bgCacheKey = key; return c;
-}
-const presetThumbs = {};
-function presetThumb(p) {
-  if (!presetThumbs[p.id]) { const c = document.createElement("canvas"); c.width = 116; c.height = 116;
-    p.draw(c.getContext("2d"), 116, 116); presetThumbs[p.id] = c.toDataURL("image/jpeg", 0.8); }
-  return presetThumbs[p.id];
 }
 function renderStrip() {
   const strip = $("bgStrip"), keepScroll = strip.scrollLeft;
@@ -172,29 +107,24 @@ function renderStrip() {
     b.className = "bg-item" + (S.bg === id ? " sel" : ""); b.type = "button";
     const sw = document.createElement("span"); sw.className = "sw";
     if (opts.img) sw.style.backgroundImage = `url("${opts.img}")`;
-    if (opts.color) sw.style.background = opts.color;
     if (opts.icon) sw.textContent = opts.icon;
     const lb = document.createElement("span"); lb.className = "lb"; lb.textContent = label;
     b.append(sw, lb);
-    b.onclick = opts.onclick || (() => {
-      if (id === "mode:color" && S.bg === "mode:color") { $("colorPick").value = S.color; $("colorPick").click(); return; }
-      selectBg(id);
-    });
+    b.onclick = opts.onclick || (() => selectBg(id));
     if (opts.removable && S.bg === id) {
       const x = document.createElement("button"); x.className = "x"; x.type = "button"; x.textContent = "✕";
       x.setAttribute("aria-label", "배경 삭제");
       x.onclick = async (e) => { e.stopPropagation();
         if (!confirm("이 배경을 목록에서 지울까요?")) return;
         const u = userBgs.get(id); if (u?.img?._url) URL.revokeObjectURL(u.img._url); if (u?.url) URL.revokeObjectURL(u.url);
-        userBgs.delete(id); await dbDel("backgrounds", id); selectBg(DEFAULTS.bg); };
+        userBgs.delete(id); await dbDel("backgrounds", id);
+        const next = [...userBgs.values()].sort((a, b) => b.created - a.created)[0];
+        selectBg(next ? next.id : "mode:off"); };
       b.append(x);
     }
     strip.append(b);
   };
   add("add", "추가", { icon: "＋", onclick: () => $("fileBg").click() });
-  add("mode:blur", "흐림", { icon: "◌" });
-  add("mode:color", "단색", { color: S.color });
-  PRESETS.forEach((p) => add(p.id, p.name, { img: presetThumb(p) }));
   [...userBgs.values()].sort((a, b) => b.created - a.created)
     .forEach((u) => add(u.id, u.name || "내 사진", { img: u.url, removable: true }));
   add("mode:off", "원본", { icon: "📷" });
@@ -228,7 +158,6 @@ let segmenter = null, segW = 0, segH = 0, prob = null, maskReady = false, lastTs
 const segCanvas = document.createElement("canvas"), sctx = segCanvas.getContext("2d", { willReadFrequently: true });
 const maskCanvas = document.createElement("canvas"), mctx = maskCanvas.getContext("2d");
 const person = document.createElement("canvas"), pctx = person.getContext("2d");
-const tiny = document.createElement("canvas"), tctx = tiny.getContext("2d");
 let maskImg = null;
 
 async function initSegmenter() {
@@ -265,13 +194,6 @@ function onMask(result) {
   maskReady = true;
 }
 
-// canvas filter(blur) 지원 여부를 실제로 그려서 확인 (Safari 구버전은 미지원)
-const filterOK = (() => {
-  try { const c = document.createElement("canvas"); c.width = c.height = 9; const x = c.getContext("2d");
-    x.filter = "blur(2px)"; x.fillStyle = "#fff"; x.fillRect(4, 4, 1, 1);
-    return x.getImageData(1, 4, 1, 1).data[3] > 0; } catch { return false; }
-})();
-
 // ------------------------------------------------------------ 카메라 & 렌더링
 let stream = null, running = false, started = false, W = 0, H = 0, wakeLock = null;
 
@@ -303,7 +225,6 @@ function ensureSizes() {
     segW = Math.round(W * s); segH = Math.round(H * s);
     segCanvas.width = maskCanvas.width = segW; segCanvas.height = maskCanvas.height = segH;
     maskImg = mctx.createImageData(segW, segH); maskImg.data.fill(255);
-    tiny.width = Math.max(8, Math.round(W / 12)); tiny.height = Math.max(8, Math.round(H / 12));
     prob = null; maskReady = false; bgCacheKey = "";
   }
   return true;
@@ -327,14 +248,9 @@ function renderFrame() {
   if (mode === "off" || !maskReady) { drawVideo(octx, mirror); return; }
 
   // 1) 배경
-  if (mode === "color") { octx.fillStyle = S.color; octx.fillRect(0, 0, W, H); }
-  else if (mode === "blur") {
-    if (filterOK) { drawVideo(octx, mirror); octx.filter = `blur(${Math.round(Math.max(W, H) / 70)}px)`; drawVideo(octx, mirror); octx.filter = "none"; }
-    else { drawVideo(tctx, mirror, tiny.width, tiny.height); octx.imageSmoothingQuality = "high"; octx.drawImage(tiny, 0, 0, W, H); }
-  } else {
-    const bg = getBgCanvas(W, H);
-    if (bg) octx.drawImage(bg, 0, 0); else { octx.fillStyle = "#000"; octx.fillRect(0, 0, W, H); }
-  }
+  const bg = getBgCanvas(W, H);
+  if (!bg) { drawVideo(octx, mirror); return; }      // 배경 사진을 읽는 중이면 원본 표시
+  octx.drawImage(bg, 0, 0);
   // 2) 사람만 오려내기 (마스크를 원본 크기로 확대하면 경계가 자연스럽게 부드러워짐)
   pctx.globalCompositeOperation = "source-over"; pctx.clearRect(0, 0, W, H);
   pctx.save(); if (mirror) { pctx.translate(W, 0); pctx.scale(-1, 1); }
@@ -450,10 +366,6 @@ function bindSettings() {
   chk("setPreview", "preview");
   chk("setInvert", "invert");
   chk("setHQ", "hq", () => started && startCamera().catch((e) => toast(e.message)));
-  const col = $("setColor"); col.value = S.color;
-  const setColor = (v) => { S.color = v; col.value = v; $("colorPick").value = v; saveSettings(); renderStrip(); };
-  col.oninput = () => setColor(col.value);
-  $("colorPick").oninput = (e) => setColor(e.target.value);
   document.querySelectorAll('input[name="saveMode"]').forEach((r) => {
     r.checked = r.value === S.saveMode;
     r.onchange = () => { if (r.checked) { S.saveMode = r.value; saveSettings(); } };
