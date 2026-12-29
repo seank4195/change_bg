@@ -1,4 +1,4 @@
-/* 배경 교체 카메라 - 모바일 PWA
+/* 어와나 시상자 별 배경 화면 변경
  * 사람 인식: MediaPipe Tasks Vision ImageSegmenter (selfie_segmenter)
  * 처리는 모두 기기 안에서 이루어지며 사진은 외부로 전송되지 않습니다.
  */
