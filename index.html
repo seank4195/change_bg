@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="배경카메라">
+<title>배경 교체 카메라</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+  <!-- 카메라 원본 (화면에는 보이지 않음, iOS 호환을 위해 DOM에 둠) -->
+  <video id="video" playsinline muted autoplay></video>
+
+  <div id="stage">
+    <canvas id="out"></canvas>
+    <div id="countdown" hidden></div>
+    <div id="flash"></div>
+    <div id="status"></div>
+  </div>
+
+  <header id="topbar">
+    <button id="btnSettings" class="icon" aria-label="설정">⚙️</button>
+    <button id="btnTimer" class="pill" aria-label="타이머">⏱ 끔</button>
+  </header>
+
+  <footer id="bottom">
+    <div id="bgStrip" aria-label="배경 선택"></div>
+    <div id="controls">
+      <button id="btnGallery" class="thumb" aria-label="앱 갤러리"><img id="lastThumb" alt="" hidden></button>
+      <button id="btnShutter" aria-label="촬영"><span></span></button>
+      <button id="btnFlip" class="icon" aria-label="전면/후면 카메라 전환">🔄</button>
+    </div>
+  </footer>
+
+  <input id="fileBg" type="file" accept="image/*" multiple hidden>
+  <input id="colorPick" type="color" hidden>
+
+  <!-- 시작 화면 -->
+  <section id="startScreen" class="overlay">
+    <img src="icons/icon-192.png" alt="" width="96" height="96">
+    <h1>배경 교체 카메라</h1>
+    <p>사람만 남기고 원하는 배경으로 바꿔서 촬영해요.</p>
+    <button id="btnStart" class="primary">카메라 시작</button>
+    <p id="startMsg" class="msg"></p>
+  </section>
+
+  <!-- 촬영 미리보기 -->
+  <section id="preview" class="overlay" hidden>
+    <img id="previewImg" alt="촬영한 사진">
+    <p id="previewInfo" class="msg"></p>
+    <div class="actions">
+      <button id="pvShare" class="primary">사진 앱에 저장 · 공유</button>
+      <button id="pvDownload">다운로드</button>
+      <button id="pvDelete" class="danger">삭제</button>
+      <button id="pvClose">닫기</button>
+    </div>
+  </section>
+
+  <!-- 앱 갤러리 -->
+  <section id="gallery" class="sheet" hidden>
+    <div class="sheet-head">
+      <h2>앱 갤러리 <span id="galCount"></span></h2>
+      <button id="galClose" class="icon" aria-label="닫기">✕</button>
+    </div>
+    <div id="galGrid"></div>
+    <p id="galEmpty" class="msg">아직 찍은 사진이 없어요.</p>
+  </section>
+
+  <!-- 설정 -->
+  <section id="settings" class="sheet" hidden>
+    <div class="sheet-head">
+      <h2>설정</h2>
+      <button id="setClose" class="icon" aria-label="닫기">✕</button>
+    </div>
+    <label class="row col">
+      <span>사람 인식 민감도 <b id="thrVal"></b></span>
+      <input id="setThreshold" type="range" min="0.2" max="0.8" step="0.05">
+      <small>배경이 남으면 오른쪽, 몸이 잘리면 왼쪽으로</small>
+    </label>
+    <label class="row"><span>전면 카메라 좌우 반전</span><input id="setMirror" type="checkbox"></label>
+    <label class="row"><span>촬영 후 바로 미리보기</span><input id="setPreview" type="checkbox"></label>
+    <label class="row"><span>고화질 (1080p, 배터리 사용 ↑)</span><input id="setHQ" type="checkbox"></label>
+    <label class="row"><span>인식 반전 <small>(사람과 배경이 뒤바뀌어 보이면 켜기)</small></span><input id="setInvert" type="checkbox"></label>
+    <label class="row"><span>단색 배경 색상</span><input id="setColor" type="color"></label>
+    <fieldset class="row col">
+      <legend>저장 방식</legend>
+      <label><input type="radio" name="saveMode" value="gallery"> 앱 갤러리에 보관 (원할 때 사진 앱으로 내보내기)</label>
+      <label><input type="radio" name="saveMode" value="download"> 촬영할 때마다 기기에 바로 다운로드</label>
+      <small>저장 폴더를 직접 고르려면 미리보기의 <b>사진 앱에 저장 · 공유</b>를 누르세요.
+        iPhone은 "이미지 저장"이나 "파일에 저장", Android는 "Drive"나 "파일" 앱에서 원하는 폴더를 고를 수 있어요.</small>
+    </fieldset>
+    <button id="setClearGallery" class="danger wide">앱 갤러리 비우기</button>
+  </section>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
